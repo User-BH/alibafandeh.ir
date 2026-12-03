@@ -3,30 +3,7 @@
 
   var html = document.documentElement;
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var titles = { fa: 'علی بافنده | رزومه', en: 'Ali Bafandeh | Resume' };
   var intro = null;
-
-  /* ---------- Language ---------- */
-  var langButtons = document.querySelectorAll('[data-set-lang]');
-  function syncLangButtons() {
-    langButtons.forEach(function (b) {
-      b.setAttribute('aria-pressed', b.getAttribute('data-set-lang') === html.lang ? 'true' : 'false');
-    });
-  }
-  function setLang(lang) {
-    if (lang === html.lang) return;
-    if (intro) intro.progress(1);
-    html.lang = lang;
-    html.dir = lang === 'fa' ? 'rtl' : 'ltr';
-    document.title = titles[lang];
-    try { localStorage.setItem('resume-lang', lang); } catch (e) {}
-    syncLangButtons();
-    if (window.ScrollTrigger) window.ScrollTrigger.refresh();
-  }
-  langButtons.forEach(function (b) {
-    b.addEventListener('click', function () { setLang(b.getAttribute('data-set-lang')); });
-  });
-  syncLangButtons();
 
   /* ---------- Print / PDF ---------- */
   document.querySelectorAll('[data-print]').forEach(function (b) {
@@ -39,6 +16,47 @@
   function onScroll() { topbar.classList.toggle('is-stuck', window.scrollY > 8); }
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
+
+  /* ---------- Project flow diagram: connector lines drawn from the real node positions ---------- */
+  var flow = document.querySelector('.flow');
+  var flowPaths = [];
+  var NS = 'http://www.w3.org/2000/svg';
+  function drawFlow() {
+    if (!flow) return;
+    var svg = flow.querySelector('.flow-lines');
+    var core = flow.querySelector('.flow-core');
+    var box = flow.getBoundingClientRect();
+    var c = core.getBoundingClientRect();
+    var cx = c.left + c.width / 2 - box.left, cy = c.top + c.height / 2 - box.top, r = c.width / 2 + 10;
+    var vertical = getComputedStyle(flow).gridTemplateColumns.split(' ').length < 3;
+    svg.setAttribute('viewBox', '0 0 ' + box.width + ' ' + box.height);
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    flowPaths = [];
+    flow.querySelectorAll('.node').forEach(function (n) {
+      var b = n.getBoundingClientRect();
+      var nx = b.left + b.width / 2 - box.left, ny = b.top + b.height / 2 - box.top;
+      var x1, y1;
+      if (vertical) { x1 = nx; y1 = ny < cy ? b.bottom - box.top : b.top - box.top; }
+      else { y1 = ny; x1 = nx < cx ? b.right - box.left : b.left - box.left; }
+      var ang = Math.atan2(y1 - cy, x1 - cx);
+      var x2 = cx + r * Math.cos(ang), y2 = cy + r * Math.sin(ang);
+      var into = !n.classList.contains('out');
+      var a = into ? [x1, y1] : [x2, y2], z = into ? [x2, y2] : [x1, y1];
+      var d = vertical
+        ? 'M' + a[0] + ' ' + a[1] + ' C' + a[0] + ' ' + (a[1] + z[1]) / 2 + ' ' + z[0] + ' ' + (a[1] + z[1]) / 2 + ' ' + z[0] + ' ' + z[1]
+        : 'M' + a[0] + ' ' + a[1] + ' C' + (a[0] + z[0]) / 2 + ' ' + a[1] + ' ' + (a[0] + z[0]) / 2 + ' ' + z[1] + ' ' + z[0] + ' ' + z[1];
+      var path = document.createElementNS(NS, 'path');
+      path.setAttribute('d', d);
+      svg.appendChild(path);
+      flowPaths.push(path);
+    });
+  }
+  if (flow) {
+    drawFlow();
+    var flowTimer;
+    window.addEventListener('resize', function () { clearTimeout(flowTimer); flowTimer = setTimeout(drawFlow, 120); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawFlow);
+  }
 
   /* ---------- Image viewer ---------- */
   var viewer = document.getElementById('viewer');
@@ -84,7 +102,7 @@
 
     var typeTargets = gsap.utils.toArray('[data-type]');
     var typeFull = typeTargets.map(function (el) { return el.textContent; });
-    var activeType = typeTargets.filter(function (el) { return el.getAttribute('lang') === html.lang; })[0];
+    var activeType = typeTargets[0];
     var activeFull = activeType ? activeType.textContent : '';
     var role = document.querySelector('.role');
     var typer = { n: 0 };
@@ -153,7 +171,7 @@
       });
     });
 
-    /* Award: medal turns in, the certificate slides out from behind the trophy photo */
+    /* Award: medal turns in, then the ceremony photo, certificate and trophy land in turn */
     var awardTl = gsap.timeline({
       scrollTrigger: { trigger: '.award', start: 'top 62%', once: true }
     });
@@ -164,7 +182,128 @@
       .from('.shot-cert', {
         xPercent: function () { return isFa() ? 35 : -35; },
         yPercent: -30, rotation: 0, opacity: 0, duration: 1, ease: 'power3.out'
-      }, 0.45);
+      }, 0.45)
+      .from('.shot-trophy', { y: 50, scale: 0.85, opacity: 0, duration: 0.8, ease: 'back.out(1.5)' }, 0.85);
+
+    /* Project: inputs arrive, lines draw into the core, results come out; then data keeps flowing */
+    if (flow) {
+      var flowStarted = false;
+      ScrollTrigger.create({
+        trigger: flow, start: 'top 75%', once: true,
+        onEnter: function () {
+          if (flowStarted) return; flowStarted = true;
+          drawFlow();
+          var ins = flowPaths.slice(0, 3), outs = flowPaths.slice(3);
+          flowPaths.forEach(function (p) { var L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = L; });
+          gsap.timeline({ onComplete: flowPackets })
+            .from('.flow-in .node', { opacity: 0, y: 14, duration: 0.5, stagger: 0.12, ease: 'power2.out' })
+            .to(ins, { strokeDashoffset: 0, duration: 0.6, stagger: 0.1, ease: 'power1.inOut' }, '-=0.2')
+            .from('.flow-core', { scale: 0.6, opacity: 0, duration: 0.6, ease: 'back.out(1.8)' }, '-=0.3')
+            .to(outs, { strokeDashoffset: 0, duration: 0.6, stagger: 0.1, ease: 'power1.inOut' }, '-=0.1')
+            .from('.flow-out .node', { opacity: 0, y: 14, duration: 0.5, stagger: 0.12, ease: 'power2.out' }, '-=0.4');
+        }
+      });
+      function flowPackets() {
+        flowPaths.forEach(function (p) { p.style.strokeDasharray = ''; p.style.strokeDashoffset = ''; });
+        gsap.to('.core-ring', { rotation: 360, duration: 24, ease: 'none', repeat: -1 });
+        var svg = flow.querySelector('.flow-lines');
+        function run(i) {
+          var path = flowPaths[i]; if (!path || !path.isConnected) { path = flowPaths[i]; }
+          if (!path) return;
+          var dot = document.createElementNS(NS, 'circle'); dot.setAttribute('r', 3.5); svg.appendChild(dot);
+          var st = { t: 0 }, L = path.getTotalLength();
+          gsap.to(st, { t: 1, duration: 1.1, ease: 'power1.inOut',
+            onUpdate: function () { var pt = path.getPointAtLength(st.t * L); dot.setAttribute('cx', pt.x); dot.setAttribute('cy', pt.y); },
+            onComplete: function () { dot.remove(); } });
+        }
+        (function cycle() {
+          [0, 1, 2].forEach(function (i, k) { gsap.delayedCall(k * 0.25, function () { run(i); }); });
+          gsap.delayedCall(1.4, function () { [3, 4, 5].forEach(function (i, k) { gsap.delayedCall(k * 0.25, function () { run(i); }); }); });
+          gsap.delayedCall(5, cycle);
+        })();
+      }
+    }
+
+    /* Insurance tool: two spreadsheets feed the matcher; checks tick, the name score counts up, files come out */
+    var ins = document.querySelector('.ins-svg');
+    if (ins) {
+      var pct = ins.querySelector('.ins-num'), pctFa = pct && pct.getAttribute('data-fa') === '1', pctObj = { n: 0 };
+      var fmtP = function (n) { n = String(Math.round(n)); return pctFa ? n.replace(/\d/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'[d]; }) : n; };
+      var inLinks = ins.querySelectorAll('.in-link'), outLinks = ins.querySelectorAll('.out-link');
+      gsap.timeline({ scrollTrigger: { trigger: ins, start: 'top 80%', once: true }, onComplete: insFlow })
+        .from(ins.querySelectorAll('.in-sheet'), { x: html.dir === 'rtl' ? 36 : -36, opacity: 0, duration: 0.55, stagger: 0.15, ease: 'power3.out' })
+        .from(inLinks, { opacity: 0, duration: 0.4 }, 0.35)
+        .from(ins.querySelector('.ins-mid'), { opacity: 0, scale: 0.92, transformOrigin: '50% 50%', duration: 0.5, ease: 'power2.out' }, 0.45)
+        .from(ins.querySelectorAll('.ins-row'), { opacity: 0, y: 6, duration: 0.35, stagger: 0.22 }, 0.8)
+        .from(ins.querySelectorAll('.ins-tick'), { scale: 0, transformOrigin: '50% 50%', duration: 0.4, stagger: 0.22, ease: 'back.out(3)' }, 0.85)
+        .fromTo(pctObj, { n: 0 }, { n: 92, duration: 0.9, ease: 'power2.out', onUpdate: function () { if (pct) pct.textContent = fmtP(pctObj.n); } }, 1.25)
+        .from(outLinks, { opacity: 0, duration: 0.4 }, 1.9)
+        .from(ins.querySelectorAll('.ins-file'), { x: html.dir === 'rtl' ? -24 : 24, opacity: 0, duration: 0.45, stagger: 0.12, ease: 'back.out(1.8)' }, 2);
+      function insFlow() {
+        var NS3 = 'http://www.w3.org/2000/svg';
+        function travel(path, delay) {
+          gsap.delayedCall(delay, function () {
+            var dot = document.createElementNS(NS3, 'circle'); dot.setAttribute('r', 3.2); dot.setAttribute('class', 'sr-dot');
+            ins.insertBefore(dot, ins.querySelector('.in-sheet'));
+            var L = path.getTotalLength(), st = { t: 0 };
+            gsap.to(st, { t: 1, duration: 1, ease: 'power1.inOut',
+              onUpdate: function () { var pt = path.getPointAtLength(st.t * L); dot.setAttribute('cx', pt.x); dot.setAttribute('cy', pt.y); },
+              onComplete: function () { dot.remove(); } });
+          });
+        }
+        (function cycle() {
+          inLinks.forEach(function (pth, i) { travel(pth, i * 0.3); });
+          outLinks.forEach(function (pth, i) { travel(pth, 1.1 + i * 0.25); });
+          gsap.delayedCall(3.6, cycle);
+        })();
+      }
+    }
+
+    /* Cheque tool: cheques land on a beam; the fulcrum slides to the balance point (the maturity day) */
+    var cq = document.querySelector('.cq-svg');
+    if (cq) {
+      var beam = cq.querySelector('.cq-beam'), ful = cq.querySelector('.cq-fulcrum'), num = cq.querySelector('.cq-num');
+      var fFrom = +ful.getAttribute('data-from'), fTo = +ful.getAttribute('data-to');
+      var pivot = beam.getAttribute('data-pivot');
+      var target = +num.getAttribute('data-to'), faNum = num.getAttribute('data-fa') === '1';
+      var fmtN = function (n) { n = String(Math.round(n)); return faNum ? n.replace(/\d/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'[d]; }) : n; };
+      var counter = { n: 0 };
+      gsap.timeline({ scrollTrigger: { trigger: cq, start: 'top 80%', once: true } })
+        .from(cq.querySelectorAll('.cq-chq'), { scaleY: 0, transformOrigin: '50% 100%', duration: 0.6, stagger: 0.12, ease: 'back.out(1.6)' })
+        .fromTo(beam, { rotation: html.dir === 'rtl' ? -7 : 7, svgOrigin: pivot }, { rotation: 0, svgOrigin: pivot, duration: 1.5, ease: 'elastic.out(1, 0.45)' }, 0.75)
+        .fromTo(ful, { x: fFrom }, { x: fTo, duration: 1.3, ease: 'power3.inOut' }, 0.75)
+        .fromTo(counter, { n: 0 }, { n: target, duration: 1.3, ease: 'power3.inOut', onUpdate: function () { num.textContent = fmtN(counter.n); } }, 0.75)
+        .from(cq.querySelector('.cq-mark'), { opacity: 0, duration: 0.4 }, 2);
+    }
+
+    /* Sales tool: two regional sheets feed one A4 report; rows fill in as stacked bars */
+    var sr = document.querySelector('.sr-svg');
+    if (sr) {
+      var srPaths = sr.querySelectorAll('.sr-path');
+      gsap.timeline({ scrollTrigger: { trigger: sr, start: 'top 80%', once: true }, onComplete: srFlow })
+        .from(sr.querySelectorAll('.sr-sheet'), { x: html.dir === 'rtl' ? 40 : -40, opacity: 0, duration: 0.6, stagger: 0.15, ease: 'power3.out' })
+        .from(srPaths, { opacity: 0, duration: 0.5 }, 0.4)
+        .from(sr.querySelector('.sr-page'), { opacity: 0, scale: 0.94, transformOrigin: '50% 50%', duration: 0.5, ease: 'power2.out' }, 0.5)
+        .from(sr.querySelectorAll('.sr-label'), { opacity: 0, duration: 0.3, stagger: 0.08 }, 0.9)
+        .from(sr.querySelectorAll('.sr-row .sr-seg'), { scaleX: 0, duration: 0.45, stagger: 0.06, ease: 'power2.out' }, 1)
+        .from(sr.querySelector('.sr-badge'), { scale: 0, transformOrigin: '50% 50%', duration: 0.5, ease: 'back.out(2.5)' }, '-=0.1');
+      function srFlow() {
+        var NS2 = 'http://www.w3.org/2000/svg';
+        (function cycle() {
+          srPaths.forEach(function (path, i) {
+            gsap.delayedCall(i * 0.5, function () {
+              var dot = document.createElementNS(NS2, 'circle'); dot.setAttribute('r', 3.5); dot.setAttribute('class', 'sr-dot');
+              sr.insertBefore(dot, sr.querySelector('.sr-sheet'));
+              var L = path.getTotalLength(), st = { t: 0 };
+              gsap.to(st, { t: 1, duration: 1.2, ease: 'power1.inOut',
+                onUpdate: function () { var pt = path.getPointAtLength(st.t * L); dot.setAttribute('cx', pt.x); dot.setAttribute('cy', pt.y); },
+                onComplete: function () { dot.remove(); } });
+            });
+          });
+          gsap.delayedCall(3.2, cycle);
+        })();
+      }
+    }
 
     /* About: the standing photo drifts slightly slower than the page */
     gsap.fromTo('.about-figure img', { y: 36 }, {
@@ -175,4 +314,39 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();
+
+  // The print-only photo is hidden on screen, so lazy loading never fetches it.
+  // Load it once the page is idle so printing / saving as PDF includes the photo.
+  const loadPrintPhoto = () => document.querySelectorAll('img.print-photo').forEach(img => { img.loading = 'eager'; });
+  window.addEventListener('load', loadPrintPhoto, { once: true });
+  window.addEventListener('beforeprint', loadPrintPhoto);
+})();
+
+/* Light / dark switch: remembers the visitor's choice, otherwise follows the device setting */
+(function () {
+  var root = document.documentElement;
+  var meta = document.querySelector('meta[name="theme-color"]');
+  var colors = { light: '#F7F7F4', dark: '#1D2923' };
+  var buttons = document.querySelectorAll('[data-theme-toggle]');
+  function apply(t) {
+    root.setAttribute('data-theme', t);
+    if (meta) meta.setAttribute('content', colors[t]);
+    buttons.forEach(function (b) { b.setAttribute('aria-pressed', t === 'dark' ? 'true' : 'false'); });
+  }
+  apply(root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      apply(next);
+      try { localStorage.setItem('theme', next); } catch (e) {}
+    });
+  });
+  if (window.matchMedia) {
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    var follow = function (e) {
+      var saved = null; try { saved = localStorage.getItem('theme'); } catch (err) {}
+      if (saved !== 'light' && saved !== 'dark') apply(e.matches ? 'dark' : 'light');
+    };
+    if (mq.addEventListener) mq.addEventListener('change', follow); else if (mq.addListener) mq.addListener(follow);
+  }
 })();
