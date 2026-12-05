@@ -1,0 +1,16 @@
+# Ali Bafandeh | علی بافنده
+
+> Bilingual professional resume: IT specialist, software and network engineer, enterprise automation and applied machine learning.
+
+## Official profile
+- [Persian resume](https://alibafandeh.ir/)
+- [English resume](https://alibafandeh.ir/en/)
+
+## Topics
+- [Professional experience](https://alibafandeh.ir/en/#experience)
+- [Enterprise software projects](https://alibafandeh.ir/en/#tools)
+- [Independent projects](https://alibafandeh.ir/en/#independent)
+- [Research](https://alibafandeh.ir/en/#research)
+- [Education](https://alibafandeh.ir/en/#education)
+
+The linked public resume is the authoritative source for professional claims and project status. Internal source code and confidential research reports are not included.
