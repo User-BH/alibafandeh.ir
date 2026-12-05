@@ -733,3 +733,12 @@ html[data-theme="dark"] .job.is-lit::before, html[data-theme="dark"]:not(.motion
 @media(max-width:600px){ .section-nav { gap: 4px; padding: 7px; } .section-nav a { padding: 7px 10px; font-size: .82rem; } }
 @media(prefers-reduced-motion:reduce){ .section-nav a,.contact .linkedin-link a { transition:none; } }
 @media print { .section-nav { display:none !important; } .contact .linkedin-link a { padding:0; border:0; background:none; color:#111; font-size:8pt; } .linkedin-mark { display:none; } }
+
+/* Back to top */
+.back-to-top { position:fixed; inset-inline-end: max(18px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom)); z-index:40; width:46px; height:46px; display:grid; place-items:center; border:1px solid var(--olive-soft); border-radius:14px; background:var(--olive-deep); color:var(--paper); box-shadow:0 4px 16px #0002; cursor:pointer; transition:transform .2s, background .2s; }
+.back-to-top[hidden] { display:none; }
+.back-to-top svg { width:22px; height:22px; }
+.back-to-top:hover { transform:translateY(-3px); background:var(--olive); }
+.back-to-top:focus-visible { outline:2px solid var(--mustard); outline-offset:3px; }
+@media(prefers-reduced-motion:reduce){ .back-to-top { transition:none; } .back-to-top:hover { transform:none; } }
+@media print { .back-to-top { display:none !important; } }
