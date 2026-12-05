@@ -720,3 +720,16 @@ html[data-theme="dark"] .job.is-lit::before, html[data-theme="dark"]:not(.motion
   .profile-link a { font-size:8pt; }
   .profile-link a::after { content:" (" attr(href) ")"; font-size:7pt; }
 }
+
+/* Compact navigation and LinkedIn, using the existing theme tokens. */
+.section-nav { gap: 8px; padding: 12px; margin: 12px auto 0; width: fit-content; max-width: calc(100% - 24px); background: var(--paper); border: 1px solid var(--rule); border-radius: 18px; }
+.section-nav a { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 8px 15px; border: 1px solid transparent; border-radius: 10px; font-weight: 600; transition: background .2s, border-color .2s, color .2s; }
+.section-nav a::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--mustard); flex: none; }
+.section-nav a:hover, .section-nav a:focus-visible { background: var(--studio); border-color: var(--rule); color: var(--olive-deep); text-decoration: none; }
+.contact .linkedin-link a { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--olive-soft); border-radius: 9px; color: var(--olive-deep); background: var(--paper); text-decoration: none; font-weight: 650; transition: background .2s, color .2s; }
+.linkedin-mark { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 4px; background: var(--olive-deep); color: var(--paper); font: bold 13px/1 Arial,sans-serif; direction: ltr; }
+.contact .linkedin-link a:hover, .contact .linkedin-link a:focus-visible { background: var(--olive-deep); color: var(--paper); }
+.contact .linkedin-link a:hover .linkedin-mark, .contact .linkedin-link a:focus-visible .linkedin-mark { background: var(--paper); color: var(--olive-deep); }
+@media(max-width:600px){ .section-nav { gap: 4px; padding: 7px; } .section-nav a { padding: 7px 10px; font-size: .82rem; } }
+@media(prefers-reduced-motion:reduce){ .section-nav a,.contact .linkedin-link a { transition:none; } }
+@media print { .section-nav { display:none !important; } .contact .linkedin-link a { padding:0; border:0; background:none; color:#111; font-size:8pt; } .linkedin-mark { display:none; } }
