@@ -373,3 +373,15 @@
     if (mq.addEventListener) mq.addEventListener('change', follow); else if (mq.addListener) mq.addListener(follow);
   }
 })();
+
+/* Accessible back-to-top control, independent of GSAP. */
+(function () {
+  var button = document.querySelector('[data-back-to-top]');
+  if (!button) return;
+  function update() { button.hidden = window.scrollY < 450; }
+  window.addEventListener('scroll', update, { passive: true });
+  button.addEventListener('click', function () {
+    window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  });
+  update();
+})();
