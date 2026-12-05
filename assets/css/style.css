@@ -703,3 +703,20 @@ html[data-theme="dark"] .job.is-lit::before, html[data-theme="dark"]:not(.motion
   .job-head, .org, .org-note { break-after: avoid; }
   .job ul li { orphans: 2; widows: 2; }
 }
+
+/* A4 output: keep headings with content and avoid dark-theme ink */
+@media print {
+  html[data-theme], html[data-theme="dark"] { --ink:#111; --muted:#333; --rule:#bbb; --olive:#365744; --olive-deep:#254232; --mustard:#a48335; color-scheme:light; }
+  body, main, main > section, main > div { background:#fff !important; color:#111 !important; }
+  .job, .entry, .tool-card, .project-card { color:#111 !important; }
+  .job-head, .org, .org-note, h2, h3 { break-after:avoid-page; }
+  .independent-projects .entry { break-inside:avoid-page; }
+  .job ul li { break-inside:avoid-page; }
+  .tool-grid { gap:3mm 6mm; }
+  .tool-card, .project-card { break-inside:avoid-page; }
+  .two-col { break-inside:auto; }
+  .two-col > section { break-inside:avoid-page; }
+  .contact { overflow-wrap:anywhere; }
+  .profile-link a { font-size:8pt; }
+  .profile-link a::after { content:" (" attr(href) ")"; font-size:7pt; }
+}
