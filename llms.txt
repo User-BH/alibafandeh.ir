@@ -6,6 +6,9 @@
 - [Persian resume](https://alibafandeh.ir/)
 - [English resume](https://alibafandeh.ir/en/)
 
+## Research distinction
+- [National first place — Rahi Sho](https://alibafandeh.ir/en/#award): leader of the Urus research team whose 270-page technical research proposal for AI- and IoT-based smart parking won first place; research and conceptual design, not operational implementation.
+
 ## Topics
 - [Professional experience](https://alibafandeh.ir/en/#experience)
 - [Enterprise software projects](https://alibafandeh.ir/en/#tools)
