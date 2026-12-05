@@ -90,6 +90,26 @@
 
     var isFa = function () { return html.lang === 'fa'; };
 
+    // Pause decorative loops outside the viewport or while the tab is hidden.
+    function visibleLoop(element, timeline) {
+      if (!element) return timeline;
+      var visible = true;
+      function sync() { timeline.paused(!visible || document.hidden); }
+      if ('IntersectionObserver' in window) {
+        var observer = new IntersectionObserver(function (entries) {
+          visible = entries[0].isIntersecting; sync();
+        });
+        observer.observe(element);
+      }
+      document.addEventListener('visibilitychange', sync);
+      sync();
+      return timeline;
+    }
+    function inView(element) {
+      var rect = element.getBoundingClientRect();
+      return !document.hidden && rect.bottom > 0 && rect.top < window.innerHeight;
+    }
+
     /* Hero: one orchestrated entrance */
     var links = gsap.utils.toArray('.net .lk');
     links.forEach(function (l) {
@@ -108,7 +128,7 @@
     var typer = { n: 0 };
 
     var name = document.querySelector('.name');
-    var reveal = [document.querySelector('.now'), document.querySelector('.contact'), document.querySelector('.hero-actions')];
+    var reveal = [document.querySelector('.now'), document.querySelector('.contact'), document.querySelector('.hero-actions')].filter(Boolean);
 
     intro = gsap.timeline({
       defaults: { ease: 'power3.out' },
@@ -144,12 +164,12 @@
     function ambient() {
       if (ambientStarted) return;
       ambientStarted = true;
-      gsap.to('.orbit', { rotation: 360, svgOrigin: '340 370', duration: 90, ease: 'none', repeat: -1 });
+      visibleLoop(document.querySelector('.stage'), gsap.to('.orbit', { rotation: 360, svgOrigin: '340 370', duration: 90, ease: 'none', repeat: -1 }));
       gsap.utils.toArray('.net .pk').forEach(function (pk, i) {
         var a = pk.getAttribute('data-from').split(',').map(Number);
         var b = pk.getAttribute('data-to').split(',').map(Number);
         gsap.set(pk, { attr: { cx: a[0], cy: a[1] } });
-        gsap.timeline({ repeat: -1, repeatDelay: 2.5 + i * 0.9, delay: i * 1.1 })
+        visibleLoop(document.querySelector('.stage'), gsap.timeline({ repeat: -1, repeatDelay: 2.5 + i * 0.9, delay: i * 1.1 }))
           .to(pk, { opacity: 1, duration: 0.2 })
           .to(pk, { attr: { cx: b[0], cy: b[1] }, duration: 1.6, ease: 'power1.inOut' }, 0)
           .to(pk, { opacity: 0, duration: 0.25 }, 1.4);
@@ -205,9 +225,10 @@
       });
       function flowPackets() {
         flowPaths.forEach(function (p) { p.style.strokeDasharray = ''; p.style.strokeDashoffset = ''; });
-        gsap.to('.core-ring', { rotation: 360, duration: 24, ease: 'none', repeat: -1 });
+        visibleLoop(flow, gsap.to('.core-ring', { rotation: 360, duration: 24, ease: 'none', repeat: -1 }));
         var svg = flow.querySelector('.flow-lines');
         function run(i) {
+          if (!inView(flow)) return;
           var path = flowPaths[i]; if (!path || !path.isConnected) { path = flowPaths[i]; }
           if (!path) return;
           var dot = document.createElementNS(NS, 'circle'); dot.setAttribute('r', 3.5); svg.appendChild(dot);
@@ -243,6 +264,7 @@
         var NS3 = 'http://www.w3.org/2000/svg';
         function travel(path, delay) {
           gsap.delayedCall(delay, function () {
+            if (!inView(ins)) return;
             var dot = document.createElementNS(NS3, 'circle'); dot.setAttribute('r', 3.2); dot.setAttribute('class', 'sr-dot');
             ins.insertBefore(dot, ins.querySelector('.in-sheet'));
             var L = path.getTotalLength(), st = { t: 0 };
@@ -292,6 +314,7 @@
         (function cycle() {
           srPaths.forEach(function (path, i) {
             gsap.delayedCall(i * 0.5, function () {
+              if (!inView(sr)) return;
               var dot = document.createElementNS(NS2, 'circle'); dot.setAttribute('r', 3.5); dot.setAttribute('class', 'sr-dot');
               sr.insertBefore(dot, sr.querySelector('.sr-sheet'));
               var L = path.getTotalLength(), st = { t: 0 };
