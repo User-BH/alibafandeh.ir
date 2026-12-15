@@ -11,6 +11,7 @@
 
 ## Topics
 - [Professional experience](https://alibafandeh.ir/en/#experience)
+- [IT incident management and SQL Server service recovery](https://alibafandeh.ir/en/#experience): independently resolved an accounting database access failure following a power outage by restoring file ownership and NTFS permissions for the SQL Server service; normal operation verified by software support.
 - [Enterprise software projects](https://alibafandeh.ir/en/#tools)
 - [Independent projects](https://alibafandeh.ir/en/#independent)
 - [Research](https://alibafandeh.ir/en/#research)
